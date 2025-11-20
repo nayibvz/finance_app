@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <h2>Dashboard - {{ current_month }}</h2>
+        <div class="budget-summary">
+            <div class="summary-card">
+                <span class="label">Total Budget:</span>
+                <span class="value">${{ "%.2f"|format(budget.total_amount) }}</span>
+            </div>
+            <div class="summary-card">
+                <span class="label">Total Spent:</span>
+                <span class="value spent">${{ "%.2f"|format(total_spent) }}</span>
+            </div>
+            <div class="summary-card">
+                <span class="label">Remaining:</span>
+                <span class="value remaining">${{ "%.2f"|format(total_remaining) }}</span>
+            </div>
+            <div class="summary-card">
+                <span class="label">People:</span>
+                <span class="value">{{ budget.num_people }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Expense Section -->
+    <div class="card">
+        <h3>Add New Expense</h3>
+        <form id="expense-form" class="expense-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="category">Category:</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select a category</option>
+                        {% for cat in regular_categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }} ({{ "$%.2f"|format(cat.get_remaining_amount()) }} remaining)</option>
+                        {% endfor %}
+                        {% for cat in special_categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }} ({{ "$%.2f"|format(cat.get_remaining_amount()) }} remaining)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description:</label>
+                    <input type="text" id="description" name="description" required placeholder="What did you buy?">
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount:</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0.01" required placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="date">Date:</label>
+                    <input type="date" id="date" name="date" value="{{ current_month }}-{{ "%02d"|format(range(1, 32)|random) }}">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Expense</button>
+        </form>
+        <div id="expense-message" class="message"></div>
+    </div>
+
+    <!-- Regular Categories -->
+    <div class="categories-section">
+        <h3>Regular Categories</h3>
+        <div class="categories-grid">
+            {% for cat in regular_categories %}
+            <div class="category-card {% if cat.get_percentage_spent() > 80 %}warning{% endif %}">
+                <div class="category-header">
+                    <h4>{{ cat.name }}</h4>
+                    <span class="percentage">{{ "%.1f"|format(cat.get_percentage_spent()) }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ cat.get_percentage_spent() }}%"></div>
+                </div>
+                <div class="category-details">
+                    <div class="detail-row">
+                        <span>Allocated:</span>
+                        <span>${{ "%.2f"|format(cat.allocated_amount) }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Spent:</span>
+                        <span class="spent">${{ "%.2f"|format(cat.get_spent_amount()) }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Remaining:</span>
+                        <span class="remaining">${{ "%.2f"|format(cat.get_remaining_amount()) }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Special Categories -->
+    <div class="categories-section special-section">
+        <h3>Special Categories</h3>
+        <div class="categories-grid">
+            {% for cat in special_categories %}
+            <div class="category-card special {% if cat.get_percentage_spent() > 80 %}warning{% endif %}">
+                <div class="category-header">
+                    <h4>{{ cat.name }}</h4>
+                    <span class="percentage">{{ "%.1f"|format(cat.get_percentage_spent()) }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill special" style="width: {{ cat.get_percentage_spent() }}%"></div>
+                </div>
+                <div class="category-details">
+                    <div class="detail-row">
+                        <span>Allocated:</span>
+                        <span>${{ "%.2f"|format(cat.allocated_amount) }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Spent:</span>
+                        <span class="spent">${{ "%.2f"|format(cat.get_spent_amount()) }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Remaining:</span>
+                        <span class="remaining">${{ "%.2f"|format(cat.get_remaining_amount()) }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Recent Expenses -->
+    <div class="card">
+        <h3>Recent Expenses</h3>
+        <div id="expenses-list" class="expenses-list">
+            <p class="loading">Loading expenses...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

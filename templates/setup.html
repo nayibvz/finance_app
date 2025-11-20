@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Setup - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="setup-page">
+    <div class="page-header">
+        <h2>Budget Setup</h2>
+        <p>Configure your monthly budget and categories</p>
+    </div>
+
+    {% if existing_budget %}
+    <div class="alert alert-warning">
+        <strong>Notice:</strong> A budget for this month already exists. Setting up a new budget will replace the existing one and all associated data.
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <form id="setup-form" class="setup-form">
+            <div class="form-section">
+                <h3>Basic Information</h3>
+                <div class="form-group">
+                    <label for="total_budget">Total Monthly Budget:</label>
+                    <input type="number" id="total_budget" name="total_budget" step="0.01" min="0.01" required placeholder="5000.00">
+                    <small>Enter your total monthly budget amount</small>
+                </div>
+                <div class="form-group">
+                    <label for="num_people">Number of People:</label>
+                    <input type="number" id="num_people" name="num_people" min="1" value="2" required>
+                    <small>Used to calculate "No Judgment" and "Savings" categories</small>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Budget Categories</h3>
+                <p class="info-text">Create your custom categories. The "No Judgment" and "Savings" categories will be calculated automatically.</p>
+
+                <div id="categories-container">
+                    <div class="category-input">
+                        <input type="text" class="category-name" placeholder="Category name (e.g., Groceries)" required>
+                        <input type="number" class="category-amount" step="0.01" min="0.01" placeholder="Amount" required>
+                        <button type="button" class="btn-remove" onclick="removeCategory(this)">Remove</button>
+                    </div>
+                </div>
+
+                <button type="button" id="add-category-btn" class="btn btn-secondary">+ Add Another Category</button>
+
+                <div class="calculation-preview">
+                    <h4>Calculation Preview</h4>
+                    <div class="preview-row">
+                        <span>Total Budget:</span>
+                        <span id="preview-total">$0.00</span>
+                    </div>
+                    <div class="preview-row">
+                        <span>Sum of Categories:</span>
+                        <span id="preview-categories">$0.00</span>
+                    </div>
+                    <div class="preview-row">
+                        <span>Remainder:</span>
+                        <span id="preview-remainder">$0.00</span>
+                    </div>
+                    <div class="preview-row special">
+                        <span>No Judgment & Savings (each):</span>
+                        <span id="preview-special">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create Budget</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+
+        <div id="setup-message" class="message"></div>
+    </div>
+
+    <div class="info-card">
+        <h3>How Special Categories Work</h3>
+        <p><strong>Formula:</strong> (Total Budget - Sum of Regular Categories) / (Number of People + 1)</p>
+        <p>The remaining budget after allocating to regular categories is divided equally between "No Judgment", "Savings", and each person.</p>
+        <p><strong>Example:</strong> With $5000 total budget, $4000 in regular categories, and 2 people: ($5000 - $4000) / (2 + 1) = $333.33 for each special category.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/setup.js') }}"></script>
+{% endblock %}

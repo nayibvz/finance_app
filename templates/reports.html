@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="reports-page">
+    <div class="page-header">
+        <h2>Budget Reports - {{ current_month }}</h2>
+        <p>Detailed analysis of your spending habits</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+        <div class="summary-card large">
+            <div class="card-icon">💵</div>
+            <div class="card-content">
+                <h3>Total Budget</h3>
+                <p class="big-number">${{ "%.2f"|format(budget.total_amount) }}</p>
+            </div>
+        </div>
+        <div class="summary-card large">
+            <div class="card-icon">📊</div>
+            <div class="card-content">
+                <h3>Total Spent</h3>
+                <p class="big-number spent">${{ "%.2f"|format(categories|sum(attribute='spent')) }}</p>
+                <small>{{ "%.1f"|format((categories|sum(attribute='spent') / budget.total_amount * 100) if budget.total_amount > 0 else 0) }}% of budget</small>
+            </div>
+        </div>
+        <div class="summary-card large">
+            <div class="card-icon">💰</div>
+            <div class="card-content">
+                <h3>Remaining</h3>
+                <p class="big-number remaining">${{ "%.2f"|format(categories|sum(attribute='remaining')) }}</p>
+                <small>{{ "%.1f"|format((categories|sum(attribute='remaining') / budget.total_amount * 100) if budget.total_amount > 0 else 0) }}% of budget</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categories Breakdown -->
+    <div class="card">
+        <h3>Categories Breakdown</h3>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Allocated</th>
+                        <th>Spent</th>
+                        <th>Remaining</th>
+                        <th>Progress</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in categories %}
+                    <tr class="{% if cat.is_special %}special-row{% endif %}">
+                        <td>
+                            <strong>{{ cat.name }}</strong>
+                            {% if cat.is_special %}<span class="badge">Special</span>{% endif %}
+                        </td>
+                        <td>${{ "%.2f"|format(cat.allocated) }}</td>
+                        <td class="spent">${{ "%.2f"|format(cat.spent) }}</td>
+                        <td class="remaining">${{ "%.2f"|format(cat.remaining) }}</td>
+                        <td>
+                            <div class="mini-progress">
+                                <div class="mini-progress-fill {% if cat.is_special %}special{% endif %}"
+                                     style="width: {{ cat.percentage if cat.percentage <= 100 else 100 }}%"></div>
+                            </div>
+                            <span class="percentage-text">{{ "%.1f"|format(cat.percentage) }}%</span>
+                        </td>
+                        <td>
+                            {% if cat.percentage >= 100 %}
+                            <span class="status-badge danger">Over Budget</span>
+                            {% elif cat.percentage >= 80 %}
+                            <span class="status-badge warning">Near Limit</span>
+                            {% else %}
+                            <span class="status-badge success">On Track</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Visual Charts -->
+    <div class="charts-row">
+        <div class="card chart-card">
+            <h3>Budget Distribution</h3>
+            <div class="chart-container">
+                <canvas id="budget-chart"></canvas>
+            </div>
+        </div>
+        <div class="card chart-card">
+            <h3>Spending Progress</h3>
+            <div class="chart-container">
+                <canvas id="spending-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Special Categories Highlight -->
+    <div class="special-highlight">
+        <h3>Special Categories</h3>
+        <div class="special-cards">
+            {% for cat in categories %}
+            {% if cat.is_special %}
+            <div class="special-card">
+                <h4>{{ cat.name }}</h4>
+                <div class="special-amount">${{ "%.2f"|format(cat.allocated) }}</div>
+                <div class="special-details">
+                    <div><span>Spent:</span> <span class="spent">${{ "%.2f"|format(cat.spent) }}</span></div>
+                    <div><span>Remaining:</span> <span class="remaining">${{ "%.2f"|format(cat.remaining) }}</span></div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill special" style="width: {{ cat.percentage if cat.percentage <= 100 else 100 }}%"></div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Prepare data for charts
+    const categories = {{ categories|tojson }};
+
+    // Budget Distribution Chart
+    const budgetCtx = document.getElementById('budget-chart');
+    if (budgetCtx) {
+        new Chart(budgetCtx, {
+            type: 'doughnut',
+            data: {
+                labels: categories.map(c => c.name),
+                datasets: [{
+                    data: categories.map(c => c.allocated),
+                    backgroundColor: [
+                        '#4CAF50', '#2196F3', '#FFC107', '#FF5722', '#9C27B0',
+                        '#00BCD4', '#FF9800', '#E91E63', '#8BC34A', '#673AB7'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    // Spending Progress Chart
+    const spendingCtx = document.getElementById('spending-chart');
+    if (spendingCtx) {
+        new Chart(spendingCtx, {
+            type: 'bar',
+            data: {
+                labels: categories.map(c => c.name),
+                datasets: [
+                    {
+                        label: 'Allocated',
+                        data: categories.map(c => c.allocated),
+                        backgroundColor: '#2196F3'
+                    },
+                    {
+                        label: 'Spent',
+                        data: categories.map(c => c.spent),
+                        backgroundColor: '#FF5722'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
